@@ -1,5 +1,7 @@
 import aoc
+import gleam/float
 import gleam/int
+import gleam/io
 import gleam/list
 import gleam/option.{Some}
 import gleam/regexp
@@ -31,7 +33,7 @@ pub fn solution_part1(rows: List(String)) {
     |> list.map(parse_machine(_, machine_pattern, button_pattern))
 
   machines
-  |> list.map(with_inputs)
+  |> list.map(with_inputs(_, button_presses))
   |> list.map(fn(pair) {
     let #(machine, inputs) = pair
 
@@ -48,6 +50,26 @@ pub fn solution_part1(rows: List(String)) {
   })
   |> list.reduce(int.add)
   |> aoc.or_panic
+}
+
+pub fn solution_part2(rows: List(String)) {
+  let assert Ok(button_pattern) =
+    regexp.from_string("Button .: X\\+(\\d+), Y\\+(\\d+)")
+
+  let assert Ok(machine_pattern) =
+    regexp.from_string("Prize: X\\=(\\d+), Y\\=(\\d+)")
+
+  let machines =
+    rows
+    |> list.sized_chunk(3)
+    |> list.map(parse_machine(_, machine_pattern, button_pattern))
+
+  machines
+  // |> list.take(1)
+  |> list.map(solve_machine)
+  |> io.debug
+
+  Nil
 }
 
 fn parse_machine(rows, machine_pattern, button_pattern) -> Machine {
@@ -69,7 +91,8 @@ fn parse_x_y_pattern(line: String, pattern) -> Vec2 {
   vec2.new(x, y)
 }
 
-fn button_presses(a: Button, b: Button, max: Int) -> Yielder(Input) {
+fn button_presses(a: Button, b: Button) -> Yielder(Input) {
+  let max = 100
   let a_presses = yielder.range(0, max)
   let b_presses = yielder.range(max, 0)
 
@@ -91,10 +114,55 @@ fn compute_input(a: Button, b: Button, a_presses: Int, b_presses: Int) -> Input 
   Input(a_presses:, b_presses:, position:, cost:)
 }
 
-fn with_inputs(machine: Machine) -> #(Machine, Yielder(Input)) {
-  #(machine, button_presses(machine.a, machine.b, 100))
+fn with_inputs(machine: Machine, button_presses) -> #(Machine, Yielder(Input)) {
+  #(machine, button_presses(machine.a, machine.b))
 }
 
 fn permutations(a: Yielder(a), b: Yielder(b)) -> Yielder(#(a, b)) {
   a |> yielder.flat_map(fn(x) { b |> yielder.map(fn(y) { #(x, y) }) })
+}
+
+pub fn gcd(a: Int, b: Int) -> Int {
+  case b {
+    0 -> a
+    _ -> gcd(b, a % b)
+  }
+}
+
+pub fn extended_gcd(a: Int, b: Int) -> #(Int, Int, Int) {
+  case b {
+    0 -> #(a, 1, 0)
+    _ -> {
+      let #(g, x1, y1) = extended_gcd(b, a % b)
+      let x = y1
+      let y = x1 - { a / b } * y1
+      #(g, x, y)
+    }
+  }
+}
+
+fn solve_machine(machine: Machine) -> Result(Int, Nil) {
+  let a_x = machine.a.inc.x |> int.to_float
+  let a_y = machine.a.inc.y |> int.to_float
+  let b_x = machine.b.inc.x |> int.to_float
+  let b_y = machine.b.inc.y |> int.to_float
+  let p_x = machine.prize.x |> int.to_float
+  let p_y = machine.prize.y |> int.to_float
+
+  let a =
+    { p_y -. { { b_y *. p_x } /. b_x } } /. { a_y -. { { b_y *. a_x } /. b_x } }
+  let b = { p_x -. a_x *. a } /. b_x
+
+  let a = a |> float.round()
+  let b = b |> float.round()
+
+  case
+    machine.prize.x == machine.a.inc.x * a + machine.b.inc.x * b
+    && machine.prize.y == machine.a.inc.y * a + machine.b.inc.y * b
+  {
+    True -> {
+      Ok(3 * a + b)
+    }
+    False -> Error(Nil)
+  }
 }
