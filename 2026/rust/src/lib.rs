@@ -1,4 +1,5 @@
 pub mod day01;
+pub mod day02;
 
 use std::fs::File;
 use std::io::{BufRead, BufReader};
