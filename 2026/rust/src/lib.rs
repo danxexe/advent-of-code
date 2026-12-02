@@ -14,6 +14,11 @@ pub fn read_lines(filename: &str) -> InputLines {
     Box::new(lines)
 }
 
+pub fn to_lines(data: Vec<&str>) -> InputLines {
+    let lines: Vec<String> = data.into_iter().map(String::from).collect();
+    Box::new(lines.into_iter())
+}
+
 pub fn solution_for<T>(input: &str, compute: impl Fn(InputLines) -> T) -> T {
     let lines = read_lines(input);
     compute(lines)
