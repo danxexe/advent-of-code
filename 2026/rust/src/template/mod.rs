@@ -3,15 +3,16 @@ use crate::InputLines;
 pub const SAMPLE: &str = concat!("src/day", "X", "/sample.txt");
 pub const INPUT: &str  = concat!("src/day", "X", "/input.txt");
 
-fn solution(lines: InputLines) -> i32 {
+fn solution(lines: InputLines) -> isize {
+    let _ = lines;
     todo!()
 }
 
-pub fn part1(lines: InputLines) -> i32 {
+pub fn part1(lines: InputLines) -> isize {
     solution(lines)
 }
 
-pub fn part2(lines: InputLines) -> i32 {
+pub fn part2(lines: InputLines) -> isize {
     solution(lines)
 }
 
